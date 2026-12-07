@@ -83,6 +83,14 @@
     "Phenix Salon Suites": "phenix-salon-suites.png",
     "Slim Chicken's": "slim-chickens.png",
     "Tim Hortons": "tim-hortons.png",
+    "Arby's": "arbys.png",
+    "Baskin-Robbins": "baskin-robbins.png",
+    "Charleys Philly Steaks": "charleys-philly-steaks.png",
+    "Church's Chicken": "churchs-chicken.png",
+    "KFC Non-Traditional": "kfc-non-traditional.png",
+    "KFC Traditional": "kfc-traditional.png",
+    "Taco John's": "taco-johns.png",
+    "Wingstop": "wingstop.png",
     "Snapology": "snapology.png"
   };
 

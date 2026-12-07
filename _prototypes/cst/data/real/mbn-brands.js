@@ -7,8 +7,8 @@
  * for this owner. Where the units table named the wrong city, the city is
  * the one the street geocodes to.
  *
- * A dash is a contact the record did not include, so the prototype does not
- * invent one. Michael Mulcahy is no longer on the org chart.
+ * A dash marks a missing contact field. The later Prospects refresh adds to
+ * this snapshot.
  */
 (function () {
   const dump = window.cstDumpData;

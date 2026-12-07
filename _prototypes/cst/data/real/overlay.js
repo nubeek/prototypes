@@ -37,7 +37,10 @@
       "Jimmy John's", "Taco Bell Traditional", "Buffalo Wild Wings",
       "Jersey Mike's", "Captain D's", "Slim Chicken's", "Five Guys",
       "Dave's Hot Chicken", "Tropical Smoothie Cafe", "Tim Hortons",
-      "Firehouse Subs", "McDonald's", "Subway"
+      "Firehouse Subs", "McDonald's", "Subway", "Wendy's", "Arby's", "7 Brew",
+      "Baskin-Robbins", "Wingstop", "Taco John's", "Little Caesars",
+      "Charleys Philly Steaks", "KFC Non-Traditional", "KFC Traditional",
+      "Sonic", "Church's Chicken", "Nothing Bundt Cakes"
     ]
   };
 
@@ -337,32 +340,64 @@
     return flattened;
   }
 
-  // CST only ships an email and phone for the group's primary contact. Everyone
-  // else keeps those keys absent so the existing generated fallbacks apply.
-  //
-  // Location is different: CST places nobody, and the prototype would otherwise
-  // hand each person a real city drawn from the owner's unit footprint. Real
-  // place names make an invented posting look verified, so it is declared
-  // unknown instead.
-  function buildOrgNodes(dumpOwner) {
+  function mergeProspectsContacts(nodes, dumpOwner) {
+    const knownIds = new Set(nodes.map((node) => node.id));
+    const knownNames = new Set(nodes.map((node) => normalizeOwnerName(node.name)));
+    const additions = [];
+
+    for (const [key, name, title = "", managerKey] of dumpOwner.prospectsContacts || []) {
+      const id = `${dumpOwner.publicId}-${key}`;
+      const normalizedName = normalizeOwnerName(name);
+      if (knownIds.has(id) || knownNames.has(normalizedName)) continue;
+
+      knownIds.add(id);
+      knownNames.add(normalizedName);
+      additions.push({
+        id, name, title,
+        reportsTo: managerKey ? `${dumpOwner.publicId}-${managerKey}` : null
+      });
+    }
+
+    for (const node of additions) {
+      if (!knownIds.has(node.reportsTo)) node.reportsTo = null;
+    }
+    return [...nodes, ...additions];
+  }
+
+  function mergeContactFields(existing, verified) {
+    const fields = {};
+    for (const key of ["email", "phone", "linkedinUrl"]) {
+      const values = [existing?.[key], verified?.[key]].map((value) => String(value ?? "").trim());
+      fields[key] = values.find((value) => value && !/^[-–—]+$/.test(value)) || "";
+    }
+    return fields;
+  }
+
+  function getPrimaryContact(dumpOwner) {
     const contact = dumpOwner.contact;
+    if (!contact) return null;
+
+    const verified = window.cstProspectsContactDetails?.primary[dumpOwner.publicId];
+    const matchingDetails = verified?.name === contact.name ? verified : null;
+    return { ...contact, ...mergeContactFields(contact, matchingDetails) };
+  }
+
+  function buildOrgNodes(dumpOwner, contact) {
     const primaryNodeId = contact?.orgKey ? `${dumpOwner.publicId}-${contact.orgKey}` : null;
     const orgChart = assumeOrgHierarchy(dumpOwner.orgChart, contact?.orgKey || "");
+    const nodes = flattenOrgChart(orgChart, dumpOwner.publicId, null, []);
 
-    return flattenOrgChart(orgChart, dumpOwner.publicId, null, []).map((node) => {
+    return mergeProspectsContacts(nodes, dumpOwner).map((node) => {
+      const verified = window.cstProspectsContactDetails?.org[node.id];
+      const matchingDetails = verified?.name === node.name ? verified : null;
+      const fields = mergeContactFields(node, matchingDetails);
       const isPrimary = Boolean(contact) && (node.id === primaryNodeId || node.name === contact.name);
-      const located = { ...node, location: "" };
-      if (!isPrimary) return located;
-
-      return {
-        ...located,
-        ...(contact.email ? { email: contact.email } : {}),
-        ...(contact.phone ? { phone: contact.phone } : {})
-      };
+      // Explicit blank fields keep unsourced details blank in the live data.
+      return { ...node, ...(isPrimary ? mergeContactFields(contact, fields) : fields), location: "" };
     });
   }
 
-  function buildContacts(orgNodes) {
+  function buildContacts(orgNodes, primaryNodeId) {
     const contacts = orgNodes.map((node) => ({
       id: node.id,
       name: node.name,
@@ -371,7 +406,8 @@
       phone: node.phone || "",
       generated: false
     }));
-    const primaryIndex = contacts.findIndex((contact) => contact.email);
+    let primaryIndex = contacts.findIndex((contact) => contact.id === primaryNodeId && contact.email);
+    if (primaryIndex < 0) primaryIndex = contacts.findIndex((contact) => contact.email);
     if (primaryIndex <= 0) return contacts;
 
     return [contacts[primaryIndex], ...contacts.filter((_, index) => index !== primaryIndex)];
@@ -425,12 +461,22 @@
     const unresolvedConcepts = resolved.filter((item) => item.unresolved).map((item) => item.franchise);
     const categoryId = categoryIds[0] || null;
     const categoryNeedsReview = unresolvedConcepts.length > 0;
-    const orgNodes = buildOrgNodes(dumpOwner);
-    const contacts = buildContacts(orgNodes);
+    const contact = getPrimaryContact(dumpOwner);
+    const orgNodes = buildOrgNodes(dumpOwner, contact);
+    const primaryNode = contact && orgNodes.find((node) => (
+      node.id === `${dumpOwner.publicId}-${contact.orgKey}` || node.name === contact.name
+    ));
+    const primaryFields = mergeContactFields(contact, primaryNode);
+    const contacts = buildContacts(orgNodes, primaryNode?.id);
     const unitCount = Number.isFinite(dumpOwner.unitsCount)
       ? dumpOwner.unitsCount
       : (dumpOwner.units || []).length;
-    const units = buildUnits(dumpOwner, franchises, categoryId);
+    // Portfolio additions are owner-level data. Keep the existing unit brand
+    // assignment until the underlying location records can be matched.
+    const mappedFranchises = dumpOwner.mappedConcepts
+      ? dumpOwner.mappedConcepts.map((concept) => concept.name).filter(Boolean)
+      : franchises;
+    const units = buildUnits(dumpOwner, mappedFranchises, categoryId);
     const seedLogo = seedLogosByName.get(normalizeOwnerName(dumpOwner.name));
 
     return {
@@ -439,8 +485,10 @@
         cstPublicId: dumpOwner.publicId,
         cstGroupCode: dumpOwner.groupCode,
         cstSource: DUMP_DATA_SOURCE,
-        contactName: dumpOwner.contact?.name || dumpOwner.name,
-        email: dumpOwner.contact?.email || "",
+        contactName: contact?.name || dumpOwner.name,
+        email: primaryFields.email,
+        contactPhone: primaryFields.phone,
+        contactLinkedinUrl: primaryFields.linkedinUrl,
         contacts,
         contactCount: Number.isFinite(dumpOwner.contactsCount)
           ? dumpOwner.contactsCount

@@ -307,8 +307,8 @@ function getOwnerRawRows(ownerIndex) {
     location: node.location !== undefined
       ? node.location
       : getProfileLocation(owner, getRawDataLocation(ownerIndex, rowIndex), rowIndex),
-    email: node.email || getRawDataEmail(node.name, owner),
-    phone: node.phone || getRawDataPhone(ownerIndex, rowIndex),
+    email: node.email ?? getRawDataEmail(node.name, owner),
+    phone: node.phone ?? getRawDataPhone(ownerIndex, rowIndex),
     linkedinUrl: node.linkedinUrl || ""
   }));
 }
@@ -438,7 +438,8 @@ function getPersonProfileFromOwnerContact(ownerIndex) {
   if (!owner) return null;
 
   const rows = getOwnerRawRows(ownerIndex);
-  const matchingRow = rows.find((row) => row.name === owner.contactName) || rows[0] || null;
+  const isLiveData = owner.cstSource === "dump";
+  const matchingRow = rows.find((row) => row.name === owner.contactName) || (isLiveData ? null : rows[0]);
 
   return {
     ownerIndex,
@@ -447,13 +448,9 @@ function getPersonProfileFromOwnerContact(ownerIndex) {
     ownerName: owner.ownerName,
     title: matchingRow?.title || "Prospect",
     email: owner.email || matchingRow?.email || "",
-    phone: matchingRow?.phone || getRawDataPhone(ownerIndex, 0),
-    linkedinUrl: matchingRow?.linkedinUrl || owner.linkedinUrl || "",
-    // An org node can record location as unknown (""). That must win over a
-    // store address picked from the unit list.
-    location: matchingRow
-      ? matchingRow.location
-      : getProfileLocation(owner, getRawDataLocation(ownerIndex, 0), 0)
+    phone: owner.contactPhone || matchingRow?.phone || (isLiveData ? "" : getRawDataPhone(ownerIndex, 0)),
+    linkedinUrl: owner.contactLinkedinUrl || matchingRow?.linkedinUrl || (isLiveData ? "" : owner.linkedinUrl || ""),
+    location: matchingRow?.location ?? (isLiveData ? "" : getProfileLocation(owner, getRawDataLocation(ownerIndex, 0), 0))
   };
 }
 

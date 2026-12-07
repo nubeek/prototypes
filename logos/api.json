@@ -10,7 +10,7 @@
     {
       "id": "franchises",
       "label": "Franchises",
-      "count": 102
+      "count": 114
     }
   ],
   "logos": [
@@ -656,6 +656,13 @@
       "url": "../assets/logos/franchisees/york-capital-management.jpg"
     },
     {
+      "id": "franchises/7-brew",
+      "collection": "franchises",
+      "name": "7 Brew",
+      "file": "7-brew.jpg",
+      "url": "../assets/logos/franchises/7-brew.jpg"
+    },
+    {
       "id": "franchises/7eleven",
       "collection": "franchises",
       "name": "7-Eleven",
@@ -691,6 +698,13 @@
       "url": "../assets/logos/franchises/applebees.png"
     },
     {
+      "id": "franchises/arbys",
+      "collection": "franchises",
+      "name": "Arby's",
+      "file": "arbys.png",
+      "url": "../assets/logos/franchises/arbys.png"
+    },
+    {
       "id": "franchises/area-2-farms",
       "collection": "franchises",
       "name": "Area 2 Farms",
@@ -703,6 +717,13 @@
       "name": "Aussie Pet Mobile",
       "file": "aussie-pet-mobile.png",
       "url": "../assets/logos/franchises/aussie-pet-mobile.png"
+    },
+    {
+      "id": "franchises/baskin-robbins",
+      "collection": "franchises",
+      "name": "Baskin-Robbins",
+      "file": "baskin-robbins.png",
+      "url": "../assets/logos/franchises/baskin-robbins.png"
     },
     {
       "id": "franchises/bay-area-kids-rentals",
@@ -747,6 +768,13 @@
       "url": "../assets/logos/franchises/captain-ds.png"
     },
     {
+      "id": "franchises/charleys-philly-steaks",
+      "collection": "franchises",
+      "name": "Charleys Philly Steaks",
+      "file": "charleys-philly-steaks.png",
+      "url": "../assets/logos/franchises/charleys-philly-steaks.png"
+    },
+    {
       "id": "franchises/chick-fil-a",
       "collection": "franchises",
       "name": "Chick-fil-A",
@@ -759,6 +787,13 @@
       "name": "Chili's",
       "file": "chilis.png",
       "url": "../assets/logos/franchises/chilis.png"
+    },
+    {
+      "id": "franchises/churchs-chicken",
+      "collection": "franchises",
+      "name": "Church's Chicken",
+      "file": "churchs-chicken.png",
+      "url": "../assets/logos/franchises/churchs-chicken.png"
     },
     {
       "id": "franchises/club-pilates",
@@ -943,6 +978,20 @@
       "url": "../assets/logos/franchises/junk-king.png"
     },
     {
+      "id": "franchises/kfc-non-traditional",
+      "collection": "franchises",
+      "name": "KFC Non-Traditional",
+      "file": "kfc-non-traditional.png",
+      "url": "../assets/logos/franchises/kfc-non-traditional.png"
+    },
+    {
+      "id": "franchises/kfc-traditional",
+      "collection": "franchises",
+      "name": "KFC Traditional",
+      "file": "kfc-traditional.png",
+      "url": "../assets/logos/franchises/kfc-traditional.png"
+    },
+    {
       "id": "franchises/krispy-kreme",
       "collection": "franchises",
       "name": "Krispy Kreme",
@@ -969,6 +1018,13 @@
       "name": "Liftology",
       "file": "liftology.jpg",
       "url": "../assets/logos/franchises/liftology.jpg"
+    },
+    {
+      "id": "franchises/little-caesars",
+      "collection": "franchises",
+      "name": "Little Caesars",
+      "file": "little-caesars.jpg",
+      "url": "../assets/logos/franchises/little-caesars.jpg"
     },
     {
       "id": "franchises/luxe-pet-care",
@@ -1060,6 +1116,13 @@
       "name": "Mr Rooter",
       "file": "mr-rooter.png",
       "url": "../assets/logos/franchises/mr-rooter.png"
+    },
+    {
+      "id": "franchises/nothing-bundt-cakes",
+      "collection": "franchises",
+      "name": "Nothing Bundt Cakes",
+      "file": "nothing-bundt-cakes.jpg",
+      "url": "../assets/logos/franchises/nothing-bundt-cakes.jpg"
     },
     {
       "id": "franchises/orangetheory",
@@ -1230,6 +1293,13 @@
       "url": "../assets/logos/franchises/snapology.png"
     },
     {
+      "id": "franchises/sonic",
+      "collection": "franchises",
+      "name": "Sonic",
+      "file": "sonic.jpg",
+      "url": "../assets/logos/franchises/sonic.jpg"
+    },
+    {
       "id": "franchises/speed-queen-laundry",
       "collection": "franchises",
       "name": "Speed Queen Laundry",
@@ -1270,6 +1340,13 @@
       "name": "Taco Bell",
       "file": "taco-bell.png",
       "url": "../assets/logos/franchises/taco-bell.png"
+    },
+    {
+      "id": "franchises/taco-johns",
+      "collection": "franchises",
+      "name": "Taco John's",
+      "file": "taco-johns.png",
+      "url": "../assets/logos/franchises/taco-johns.png"
     },
     {
       "id": "franchises/the-grounds-guys",
@@ -1354,6 +1431,13 @@
       "name": "Window Genie",
       "file": "window-genie.png",
       "url": "../assets/logos/franchises/window-genie.png"
+    },
+    {
+      "id": "franchises/wingstop",
+      "collection": "franchises",
+      "name": "Wingstop",
+      "file": "wingstop.png",
+      "url": "../assets/logos/franchises/wingstop.png"
     },
     {
       "id": "franchises/wonder-family",

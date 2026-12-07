@@ -129,6 +129,8 @@ function renderOwnerDetails(owner) {
   ].filter(Boolean).join("");
   const contactCount = getOwnerContactCount(owner);
   const unitCount = getOwnerVisibleUnitCount(owner);
+  const mappedUnitCount = owner.units?.length;
+  const hasUnmappedUnits = Number.isInteger(mappedUnitCount) && unitCount > mappedUnitCount;
   const brandCount = franchises.length;
   const ownerStats = [
     {
@@ -141,7 +143,9 @@ function renderOwnerDetails(owner) {
       key: "units",
       value: unitCount,
       label: "Units",
-      ariaLabel: `Show ${owner.ownerName} units on the map, ${unitCount.toLocaleString("en-US")} units`
+      ariaLabel: hasUnmappedUnits
+        ? `Show ${owner.ownerName} units on the map, ${mappedUnitCount.toLocaleString("en-US")} mapped of ${unitCount.toLocaleString("en-US")} reported`
+        : `Show ${owner.ownerName} units on the map, ${unitCount.toLocaleString("en-US")} units`
     },
     {
       key: "brands",
