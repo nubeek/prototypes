@@ -80,7 +80,7 @@
     "srg-plk.png",
     "sizzling-platter.png",
     "sodexo-operations.png",
-    "southpaw.png",
+    "southpaw.jpg",
     "sphinx-franchise-holdings.jpg",
     "spartan-fitness-holdings.jpg",
     "spin-the-planet.png",
