@@ -162,6 +162,14 @@
                 <img class="toolbar-dropdown-icon" src="../../assets/icons/export-csv.svg" alt="" aria-hidden="true">
                 <span class="toolbar-dropdown-label">Export CSV</span>
               </button>
+              <button class="ui-menu-item toolbar-dropdown-option toolbar-dropdown-action" id="showHistogramBtn" type="button" role="menuitem">
+                <img class="toolbar-dropdown-icon" src="../../assets/icons/histogram.svg" alt="" aria-hidden="true">
+                <span class="toolbar-dropdown-label">Show histogram</span>
+              </button>
+              <button class="ui-menu-item toolbar-dropdown-option toolbar-dropdown-action" id="showTreemapBtn" type="button" role="menuitem">
+                <img class="toolbar-dropdown-icon" src="../../assets/icons/treemap.svg" alt="" aria-hidden="true">
+                <span class="toolbar-dropdown-label">Show treemap</span>
+              </button>
               <div class="toolbar-dropdown-divider" role="separator" aria-hidden="true"></div>
               <button class="ui-menu-item toolbar-dropdown-option toolbar-dropdown-toggle-option" id="showBrandLogosToggleOption" type="button" role="menuitemcheckbox" aria-checked="false">
                 <span class="toolbar-dropdown-label">Show brand's logos</span>
@@ -1256,6 +1264,40 @@
     </section>
   </div>
 
+  <div class="proto-modal-overlay unit-histogram-modal-overlay" id="unitHistogramModal" hidden>
+    <section class="proto-modal proto-modal--form unit-histogram-modal" role="dialog" aria-modal="true" aria-labelledby="unitHistogramModalTitle">
+      <div class="proto-modal-header">
+        <div class="unit-histogram-heading">
+          <h2 class="proto-modal-title" id="unitHistogramModalTitle">Unit ownership distribution</h2>
+          <p class="proto-modal-subtitle unit-histogram-subtitle" id="unitHistogramModalSubtitle"></p>
+        </div>
+        <div class="proto-modal-header-actions">
+          <button class="ui-control ui-close-button proto-modal-close" type="button" aria-label="Close histogram">
+            <img src="../../assets/icons/close.svg" alt="" aria-hidden="true">
+          </button>
+        </div>
+      </div>
+      <div class="proto-modal-body unit-histogram-body" id="unitHistogramBody"></div>
+    </section>
+  </div>
+
+  <div class="proto-modal-overlay unit-treemap-modal-overlay" id="unitTreemapModal" hidden>
+    <section class="proto-modal proto-modal--form unit-treemap-modal" role="dialog" aria-modal="true" aria-labelledby="unitTreemapModalTitle">
+      <div class="proto-modal-header">
+        <div class="unit-treemap-heading">
+          <h2 class="proto-modal-title" id="unitTreemapModalTitle">Unit ownership by franchisee</h2>
+          <p class="proto-modal-subtitle unit-treemap-subtitle" id="unitTreemapModalSubtitle"></p>
+        </div>
+        <div class="proto-modal-header-actions">
+          <button class="ui-control ui-close-button proto-modal-close" type="button" aria-label="Close treemap">
+            <img src="../../assets/icons/close.svg" alt="" aria-hidden="true">
+          </button>
+        </div>
+      </div>
+      <div class="proto-modal-body unit-treemap-body" id="unitTreemapBody"></div>
+    </section>
+  </div>
+
 
   <script src="../shared/data/categories.js"></script>
   <script src="data/franchise-brands.js"></script>
@@ -1313,6 +1355,8 @@
   <script src="scripts/15-campaign-audience.js"></script>
   <script src="../shared/campaign/campaign-wizard.js"></script>
   <script src="scripts/17-send-message.js"></script>
+  <script src="scripts/19-unit-histogram.js"></script>
+  <script src="scripts/20-unit-treemap.js"></script>
   <script src="scripts/16-site-header.js"></script>
 </body>
 </html>

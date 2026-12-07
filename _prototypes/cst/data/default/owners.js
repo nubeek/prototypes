@@ -261,7 +261,7 @@ const ownerSeedRows = [
     contactCount: 6,
     unitCount: 61,
     logoFilename: "sbj",
-    logoAsset: "aligned-fitness-holdings.png",
+    logoAsset: "aligned-fitness-holdings.jpg",
     webEnabled: true,
     linkedinEnabled: true,
     sourceNotes: [

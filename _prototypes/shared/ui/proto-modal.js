@@ -30,6 +30,9 @@
    open/close, but keep an absolutely positioned .profile-modal-close.
 
    Overlay clicks do not close dialogs. Pass shouldCloseOnOverlay: true to opt in.
+   Pass deferHeightMeasurement: true when measuring the open content on the
+   first frame would delay the entrance. Height tracking then starts after
+   the dialog has painted.
    Field captions are handled by proto-field-captions.js — include that script
    on every page that renders proto/profile/target modal fields.
    Field errors use proto-field-error.js (WefranchFieldErrors). Do not use
@@ -274,11 +277,21 @@
         window.requestAnimationFrame(() => {
           if (!overlay || overlay.hidden) return;
           overlay.classList.add("is-open");
-          heightAnimator?.start();
           const focusElement = openOptions.focus
             ?? (typeof options.getFocusElement === "function" ? options.getFocusElement() : null);
           focusElement?.focus?.({ preventScroll: true });
           options.onOpened?.(openOptions);
+
+          const measureHeight = () => {
+            if (!overlay || overlay.hidden || !overlay.classList.contains("is-open")) return;
+            heightAnimator?.start();
+          };
+
+          if (options.deferHeightMeasurement) {
+            window.requestAnimationFrame(() => window.requestAnimationFrame(measureHeight));
+          } else {
+            measureHeight();
+          }
         });
       },
       close() {

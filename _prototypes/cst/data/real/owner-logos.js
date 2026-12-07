@@ -7,7 +7,7 @@
   const LOGO_DIR = "../../assets/logos/franchisees/";
   const LOGO_API_URL = new URL("../../logos/api.json", window.location.href).href;
   const OWNER_LOGO_FILES = [
-    "aligned-fitness-holdings.png",
+    "aligned-fitness-holdings.jpg",
     "ambrosia-qsr.png",
     "ampex-brands.jpg",
     "american-west.png",

@@ -7768,3 +7768,553 @@ body:has(.cst-spotlight:not([hidden])) .filter-combobox-floating-tooltip {
     opacity: 1 !important;
   }
 }
+
+/* Unit size distribution histogram (More > Show histogram). */
+/* Matches the widest modal in the prototype (campaign drip-sequence wizard). */
+.proto-modal.unit-histogram-modal,
+.proto-modal.unit-treemap-modal {
+  width: min(964px, calc(100vw - 48px));
+}
+
+.unit-histogram-modal .proto-modal-header,
+.unit-treemap-modal .proto-modal-header {
+  align-items: flex-start;
+}
+
+.unit-histogram-heading,
+.unit-treemap-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Match the 28px close button so the title sits on the same line as the X. */
+.unit-histogram-heading .proto-modal-title,
+.unit-treemap-heading .proto-modal-title {
+  display: block;
+  min-width: 0;
+  min-height: 28px;
+  overflow: hidden;
+  line-height: 28px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unit-histogram-subtitle,
+.unit-treemap-subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.unit-histogram-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.unit-histogram-plot {
+  --unit-histogram-plot-height: 220px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.unit-histogram-y {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  height: var(--unit-histogram-plot-height);
+}
+
+.unit-histogram-y-axis {
+  position: relative;
+  flex: 0 0 auto;
+  width: max-content;
+  height: 100%;
+}
+
+.unit-histogram-y-sizer {
+  display: grid;
+  visibility: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.unit-histogram-y-sizer > span {
+  grid-area: 1 / 1;
+}
+
+.unit-histogram-y-tick {
+  position: absolute;
+  right: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: translateY(50%);
+}
+
+.unit-histogram-plot-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.unit-histogram-scroll {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.unit-histogram-scroll .unit-histogram-chart,
+.unit-histogram-scroll .unit-histogram-x-labels {
+  width: max(100%, calc(var(--unit-histogram-columns) * 68px));
+}
+
+.unit-histogram-chart-plot {
+  position: relative;
+  height: var(--unit-histogram-plot-height);
+}
+
+.unit-histogram-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.unit-histogram-grid--blur {
+  background: var(--color-surface);
+  filter: blur(4px);
+  opacity: 0;
+}
+
+.unit-histogram-chart-plot.has-selection .unit-histogram-grid--blur {
+  opacity: 1;
+}
+
+.unit-histogram-grid-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-border) 0 4px,
+    transparent 4px 8px
+  );
+  transform: translateY(50%);
+}
+
+.unit-histogram-chart {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  height: 100%;
+}
+
+.unit-histogram-col {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.unit-histogram-col:disabled {
+  cursor: default;
+}
+
+.unit-histogram-col:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+}
+
+.unit-histogram-track {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.unit-histogram-bar {
+  display: block;
+  width: 100%;
+  max-width: 88px;
+  min-height: 4px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--color-brand-strong) 0%, var(--color-brand) 100%);
+  transition: height 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity var(--transition-fast);
+}
+
+.unit-histogram-col:not(:disabled):hover .unit-histogram-bar,
+.unit-histogram-col.is-selected .unit-histogram-bar {
+  background: linear-gradient(180deg, var(--color-brand) 0%, var(--color-brand-primary-hover) 100%);
+}
+
+.unit-histogram-chart.has-selection .unit-histogram-col:not(.is-selected) .unit-histogram-bar {
+  opacity: 0.3;
+}
+
+.unit-histogram-chart.has-selection .unit-histogram-col:not(.is-selected):hover .unit-histogram-bar {
+  opacity: 0.55;
+}
+
+.unit-histogram-x-labels {
+  display: flex;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.unit-histogram-x-label {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.unit-histogram-chart.is-dense,
+.unit-histogram-x-labels.is-dense {
+  gap: 6px;
+}
+
+.unit-histogram-x-labels.is-dense .unit-histogram-x-label {
+  font-size: 12px;
+}
+
+.unit-histogram-axis-caption {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.unit-histogram-x-label,
+.unit-histogram-axis-caption,
+.unit-histogram-y-tick {
+  letter-spacing: 0;
+}
+
+.unit-histogram-axis-caption--y {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.unit-histogram-bar-tooltip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.unit-histogram-tooltip-show {
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.unit-histogram-members:empty {
+  display: none;
+}
+
+.unit-histogram-members {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.unit-histogram-members-title {
+  margin: 0;
+  color: #050505;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Five rows stay visible; longer buckets scroll inside the list. */
+.unit-histogram-members-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 2px 12px;
+  max-height: 216px;
+  margin: 0;
+  padding: 0 8px 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.unit-histogram-member-item {
+  min-width: 0;
+}
+
+.unit-histogram-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px 0 6px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--transition-fast);
+}
+
+.unit-histogram-member:hover,
+.unit-histogram-member:focus-visible {
+  background: var(--color-surface-toolbar-hover);
+}
+
+.unit-histogram-member:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: -2px;
+}
+
+.unit-histogram-member-logo {
+  width: 26px;
+  height: 26px;
+}
+
+.unit-histogram-member-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unit-histogram-member-units {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-histogram-empty {
+  min-height: 200px;
+}
+
+body.reduce-motion .unit-histogram-bar,
+body.reduce-motion .unit-histogram-member {
+  transition: none;
+}
+
+/* Unit ownership treemap (More > Show treemap). */
+.unit-treemap-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.unit-treemap-canvas {
+  position: relative;
+  flex: 0 0 auto;
+  height: clamp(260px, calc(100vh - 280px), 560px);
+}
+
+.unit-treemap-tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-brand) var(--unit-treemap-tint, 46%), var(--color-brand-soft));
+  color: #17171c;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    opacity 320ms ease var(--unit-treemap-delay, 0ms),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--unit-treemap-delay, 0ms),
+    filter var(--transition-fast);
+}
+
+.unit-treemap-tile.is-strong {
+  color: #fff;
+}
+
+.unit-treemap-canvas.is-entering .unit-treemap-tile {
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+.unit-treemap-tile:hover {
+  filter: brightness(0.95);
+}
+
+.unit-treemap-tile:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+}
+
+.unit-treemap-tile-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.unit-treemap-tile-value {
+  align-self: flex-end;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0.72;
+}
+
+.unit-treemap-tile.is-compact {
+  gap: 2px;
+  padding: 4px 6px;
+}
+
+.unit-treemap-tile.is-compact .unit-treemap-tile-name {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.unit-treemap-tile.is-compact .unit-treemap-tile-value {
+  font-size: 10px;
+}
+
+.unit-treemap-tile.is-mini,
+.unit-treemap-tile.is-count-only {
+  gap: 1px;
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+
+.unit-treemap-tile.is-count-only {
+  justify-content: flex-end;
+  padding: 2px 4px;
+}
+
+.unit-treemap-tile.is-mini .unit-treemap-tile-name {
+  font-size: 10px;
+}
+
+.unit-treemap-tile.is-mini .unit-treemap-tile-value,
+.unit-treemap-tile.is-count-only .unit-treemap-tile-value {
+  font-size: 9px;
+}
+
+.unit-treemap-tile.is-count-only .unit-treemap-tile-name {
+  display: none;
+}
+
+.unit-treemap-tile.is-tiny {
+  padding: 0;
+  border-radius: 2px;
+}
+
+.unit-treemap-tile.is-single-line .unit-treemap-tile-name {
+  -webkit-line-clamp: 1;
+}
+
+.unit-treemap-tile.is-tiny .unit-treemap-tile-name,
+.unit-treemap-tile.is-tiny .unit-treemap-tile-value {
+  display: none;
+}
+
+.unit-treemap-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 24px;
+}
+
+.unit-treemap-caption,
+.unit-treemap-legend {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.unit-treemap-legend {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.unit-treemap-legend-label {
+  margin-right: 4px;
+}
+
+.unit-treemap-legend-end {
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-treemap-legend-scale {
+  width: 120px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-brand) 24%, var(--color-brand-soft)),
+    var(--color-brand)
+  );
+}
+
+.unit-treemap-tooltip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.unit-treemap-tooltip-logo {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 4px;
+}
+
+.unit-treemap-tooltip-name {
+  font-weight: 600;
+}
+
+.unit-treemap-tooltip-detail {
+  color: #6f6f76;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-treemap-empty {
+  min-height: 200px;
+}
