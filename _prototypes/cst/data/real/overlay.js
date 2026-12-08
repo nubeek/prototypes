@@ -263,7 +263,10 @@
         left.band - right.band || left.sub - right.sub || preferred(left) - preferred(right) || left.index - right.index
       ))[0];
       roots.forEach((person) => {
-        if (person !== lead) person.manager = lead;
+        if (person === lead) return;
+        // Co-CEOs and other true peers share band/sub; keep them as separate roots.
+        if (person.band === lead.band && person.sub === lead.sub) return;
+        person.manager = lead;
       });
     }
 

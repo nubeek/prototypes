@@ -16132,14 +16132,14 @@ window.cstDumpData = {
       ],
       "orgChart": [
         {
-          "key": "erica-spector-wishnow",
-          "name": "Erica Spector Wishnow",
+          "key": "judd-wishnow",
+          "name": "Judd Wishnow",
           "title": "Co-Founder and Co-CEO",
           "children": []
         },
         {
-          "key": "judd-wishnow",
-          "name": "Judd Wishnow",
+          "key": "erica-spector-wishnow",
+          "name": "Erica Spector Wishnow",
           "title": "Co-Founder and Co-CEO",
           "children": []
         }

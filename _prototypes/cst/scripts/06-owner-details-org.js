@@ -316,16 +316,6 @@ function normalizeOrgExpandedSiblings(ownerIndex, nodes) {
   });
 }
 
-function isOrgNodeInactiveInSiblingGroup(ownerIndex, node, nodes) {
-  const expandedSibling = nodes.find((item) => (
-    item.reportsTo === node.reportsTo &&
-    getOrgDirectReportCount(nodes, item.id) > 0 &&
-    !isOrgNodeCollapsed(ownerIndex, item.id)
-  ));
-
-  return Boolean(expandedSibling && expandedSibling.id !== node.id);
-}
-
 let orgLevelScrollFrame = 0;
 
 function cancelOrgLevelScroll() {
@@ -385,7 +375,6 @@ function revealOrgLevel(ownerIndex, nodeId) {
   const willExpand = isOrgNodeCollapsed(ownerIndex, nodeId);
   const changedNodeIds = toggleOrgNodeCollapsed(ownerIndex, nodeId, nodes);
   changedNodeIds.forEach((changedNodeId) => syncOrgCollapsedUi(ownerIndex, changedNodeId));
-  syncOrgInactiveCards(ownerIndex, nodes);
   if (willExpand) scrollOrgPanelToLevel(nodeId);
 }
 
@@ -407,23 +396,6 @@ function toggleOrgNodeCollapsed(ownerIndex, nodeId, nodes = []) {
   }
 
   return [...changedNodeIds];
-}
-
-function syncOrgInactiveCards(ownerIndex, nodes) {
-  if (!ownerDetailsPanel) return;
-
-  const escapedOwnerIndex = String(ownerIndex).replace(/"/g, '\\"');
-
-  ownerDetailsPanel
-    .querySelectorAll(`[data-owner-index="${escapedOwnerIndex}"][data-org-card-id]`)
-    .forEach((card) => {
-      if (!(card instanceof HTMLElement)) return;
-
-      const node = nodes.find((item) => item.id === card.dataset.orgCardId);
-      if (!node) return;
-
-      card.classList.toggle("is-inactive-branch", isOrgNodeInactiveInSiblingGroup(ownerIndex, node, nodes));
-    });
 }
 
 function syncOrgCollapsedUi(ownerIndex, nodeId) {
@@ -465,11 +437,10 @@ function getOwnerNameByIndex(ownerIndex) {
 function getOrgCard(node, type = "default", nodes = [], ownerIndex = null) {
   const directReportCount = getOrgDirectReportCount(nodes, node.id);
   const isCollapsed = ownerIndex !== null && isOrgNodeCollapsed(ownerIndex, node.id);
-  const isInactiveBranch = ownerIndex !== null && isOrgNodeInactiveInSiblingGroup(ownerIndex, node, nodes);
 
   return `
     <article
-      class="org-person-card org-person-card-${type} ${isInactiveBranch ? "is-inactive-branch" : ""}"
+      class="org-person-card org-person-card-${type}"
       data-owner-index="${ownerIndex}"
       data-org-card-id="${node.id}"
       role="button"
