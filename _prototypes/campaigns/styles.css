@@ -256,6 +256,11 @@ body img[src$="/chevron.svg"] {
   color: #fc353d;
 }
 
+.campaigns-trend.is-flat .campaigns-trend__badge {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
 .campaigns-trend__arrow {
   width: 10px;
   height: 10px;
@@ -1035,7 +1040,7 @@ body img[src$="/chevron.svg"] {
   color: #1d1d22;
 }
 
-.template-card__chevron {
+.template-card__edit {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1046,19 +1051,20 @@ body img[src$="/chevron.svg"] {
   transition: background-color 50ms ease;
 }
 
-.template-card__chevron img {
-  transform: rotate(-90deg);
+.template-card__edit img {
+  width: 14px;
+  height: 14px;
   filter: brightness(0) saturate(100%) invert(72%) sepia(0%) saturate(0%) hue-rotate(183deg) brightness(91%) contrast(86%);
   transition: filter var(--transition-fast);
 }
 
-.template-card:hover .template-card__chevron,
-.template-card:focus-visible .template-card__chevron {
+.template-card:hover .template-card__edit,
+.template-card:focus-visible .template-card__edit {
   background: var(--color-surface-control);
 }
 
-.template-card:hover .template-card__chevron img,
-.template-card:focus-visible .template-card__chevron img {
+.template-card:hover .template-card__edit img,
+.template-card:focus-visible .template-card__edit img {
   filter: brightness(0) saturate(100%);
 }
 

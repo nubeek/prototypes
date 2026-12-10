@@ -1,7 +1,7 @@
 /* Templates tab: "Your templates" and "Basic templates" card grids, filtered
    by the toolbar search. Cards follow the Prospects splash tiles. */
 (function () {
-  const { formatDate } = window.WefranchCampaignFormat;
+  const { formatDate, bindTooltip } = window.WefranchCampaignFormat;
 
   const panel = document.getElementById("campaignsPanelTemplates");
   const searchForm = document.getElementById("templateSearch");
@@ -55,14 +55,15 @@
     const created = formatDate(template.createdAt);
     const field = element("span", "template-card__field");
     const copy = element("span", "template-card__copy");
-    const chevron = element("span", "template-card__chevron");
-    chevron.setAttribute("aria-hidden", "true");
-    const chevronIcon = element("img");
-    chevronIcon.src = "../../assets/icons/chevron.svg";
-    chevronIcon.alt = "";
-    chevron.append(chevronIcon);
+    const edit = element("span", "template-card__edit");
+    edit.dataset.tooltip = "Edit template";
+    const editIcon = element("img");
+    editIcon.src = "../../assets/icons/notes.svg";
+    editIcon.alt = "";
+    edit.append(editIcon);
+    bindTooltip(edit);
     copy.append(element("span", "template-card__label", "Date created"), element("span", "template-card__value", created || "–"));
-    field.append(copy, chevron);
+    field.append(copy, edit);
 
     card.append(preview, element("span", "template-card__title", template.name), field);
     card.setAttribute("aria-label", created ? `${template.name}, created ${created}` : template.name);

@@ -315,20 +315,24 @@
     if (!element) return;
     const percent = Math.round(ratio * 100);
     const up = percent >= 0;
+    const flat = percent === 0;
     element.classList.toggle("is-down", !up);
+    element.classList.toggle("is-flat", flat);
     element.replaceChildren();
 
     const badge = document.createElement("span");
     badge.className = "campaigns-trend__badge";
 
-    const arrow = document.createElement("img");
-    arrow.src = "../../assets/icons/chevron.svg";
-    arrow.alt = "";
-    arrow.className = up ? "campaigns-trend__arrow is-up" : "campaigns-trend__arrow";
-    badge.append(arrow);
+    if (!flat) {
+      const arrow = document.createElement("img");
+      arrow.src = "../../assets/icons/chevron.svg";
+      arrow.alt = "";
+      arrow.className = up ? "campaigns-trend__arrow is-up" : "campaigns-trend__arrow";
+      badge.append(arrow);
+    }
 
     const value = document.createElement("span");
-    value.textContent = `${up ? "+" : ""}${percent}%`;
+    value.textContent = `${up && !flat ? "+" : ""}${percent}%`;
     badge.append(value);
 
     const period = document.createElement("span");
