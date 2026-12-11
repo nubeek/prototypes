@@ -2962,7 +2962,7 @@ function openCampaignDiscardConfirm() {
   campaignDiscardConfirmApi?.open({
     title: "Close campaign setup?",
     message: buildFinishLaterMessage(),
-    confirmLabel: "Close",
+    confirmLabel: "Save & Close",
     cancelLabel: "Keep editing",
     confirmPlacement: "start",
     confirmVariant: "secondary",

@@ -279,6 +279,8 @@ body img[src$="/chevron.svg"] {
   top: var(--campaigns-tabs-height);
   z-index: 15;
   flex: 0 0 auto;
+  /* Room for the status dropdown's 1px focus ring, which otherwise sits under the tabs. */
+  padding-top: 2px;
   padding-left: var(--campaigns-gutter);
   padding-right: var(--campaigns-gutter);
   background: #fff;
@@ -309,9 +311,69 @@ body img[src$="/chevron.svg"] {
   width: var(--control-height);
 }
 
+.campaigns-status-filter {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.campaigns-status-filter .filter-combobox-control {
+  width: auto;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 0 36px 0 14px;
+}
+
+.campaigns-status-filter__icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 12px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.campaigns-status-filter__face {
+  display: grid;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.campaigns-status-filter__selection,
+.campaigns-status-filter__sizer {
+  grid-area: 1 / 1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.campaigns-status-filter__selection {
+  justify-self: start;
+}
+
+.campaigns-status-filter__sizer {
+  visibility: hidden;
+}
+
+.campaigns-status-filter .filter-combobox-input {
+  position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  flex: 0 0 auto;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .campaigns-new {
   padding: 0 18px;
   min-width: 156px;
+  white-space: nowrap;
+}
+
+.campaigns-new-icon {
+  width: 18px;
+  height: 18px;
 }
 
 .campaigns-new[hidden] {
@@ -492,8 +554,70 @@ body img[src$="/chevron.svg"] {
   --campaigns-pin-bg: var(--color-brand-soft);
 }
 
+@property --campaigns-pin-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff;
+}
+
+/* 600ms matches HIGHLIGHT_FADE_MS in scripts/app.js. */
+.campaigns-table tbody tr.is-highlight-release {
+  transition: --campaigns-pin-bg 600ms ease;
+}
+
+.campaigns-table tbody tr.is-highlight-release > td {
+  background-color: #fff;
+  transition: background-color 600ms ease;
+}
+
+/* Sticky cells paint the row variable. A background transition here would
+   chase that variable and finish late, so they follow it directly. */
+.campaigns-table.has-row-select tbody tr.is-highlight-release > td:nth-child(-n + 2) {
+  transition: none;
+}
+
 .campaigns-table tbody tr:is(:hover, .is-checked, .is-selected) {
   --campaigns-pin-bg: #f3f3f4;
+}
+
+/* 350ms matches ROW_INSERT_MS in scripts/app.js.
+   The new row is uncovered from the top while the rows below slide down
+   the same distance, on the same curve. */
+.campaigns-table tbody tr.is-row-move > td {
+  background-color: var(--campaigns-pin-bg, #fff);
+  transition: transform 350ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.campaigns-table tbody tr.is-row-enter > td {
+  animation: campaigns-row-reveal 350ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* Reverse of the insert: the row closes upward and the rows below follow. */
+.campaigns-table tbody tr.is-row-exit {
+  pointer-events: none;
+}
+
+/* Same curve as the slide, not animation-direction reverse: reversing the
+   keyframes also flips the ease, and the row below would race ahead. */
+.campaigns-table tbody tr.is-row-exit > td {
+  animation: campaigns-row-exit 350ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  pointer-events: none;
+}
+
+@keyframes campaigns-row-exit {
+  from { clip-path: inset(0); }
+  to { clip-path: inset(0 0 100% 0); }
+}
+
+@keyframes campaigns-row-reveal {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
+
+.campaigns-table.is-inserting thead th {
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .campaigns-table.has-row-select tbody tr > td:nth-child(-n + 2),
@@ -514,6 +638,12 @@ body img[src$="/chevron.svg"] {
 .campaigns-table.has-row-select tbody tr > td:nth-child(2),
 .campaigns-table.has-row-select thead th:nth-child(2) {
   left: calc(var(--campaigns-gutter) + var(--campaigns-select-width));
+}
+
+/* Keep the closing row above the rows sliding up into its place. */
+.campaigns-table.has-row-select tbody tr.is-row-exit > td {
+  position: relative;
+  z-index: 2;
 }
 
 /* The gutter sits outside the pinned cells. Once columns scroll underneath,
@@ -775,6 +905,20 @@ body img[src$="/chevron.svg"] {
     animation: none;
     opacity: 1;
   }
+
+  .campaigns-table tbody tr.is-highlight-release,
+  .campaigns-table tbody tr.is-highlight-release > td,
+  .campaigns-table tbody tr.is-row-move > td,
+  .campaigns-table tbody tr.is-row-enter > td,
+  .campaigns-table tbody tr.is-row-exit > td {
+    transition: none;
+    animation: none;
+  }
+}
+
+.campaigns-table tbody tr.is-draft > td,
+.campaigns-table tbody tr.is-draft .campaign-name__title {
+  color: var(--color-text-muted);
 }
 
 .campaign-status--draft .campaign-status__label {

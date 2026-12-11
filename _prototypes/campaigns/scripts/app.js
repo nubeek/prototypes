@@ -37,6 +37,7 @@
   const searchInput = document.getElementById("campaignSearchInput");
   const searchClear = document.getElementById("campaignSearchClear");
   const newCampaignBtn = document.getElementById("newCampaignBtn");
+  const statusFilterSelect = document.getElementById("campaignStatusFilterSelect");
   const emptyCreateBtn = document.getElementById("campaignEmptyCreate");
   const metricsOpenRate = document.getElementById("campaignMetricOpenRate");
   const metricsClickRate = document.getElementById("campaignMetricClickRate");
@@ -62,10 +63,20 @@
   const renameModal = document.getElementById("renameCampaignModal");
   const selectionActions = document.getElementById("campaignSelectionActions");
 
-  let sortKey = "status";
+  let sortKey = "createdAt";
   let sortDirection = "descending";
+  let statusFilter = "all";
   let pinnedId = null;
   let unreadId = null;
+  let highlightHoldTimer = 0;
+  let highlightFadeTimer = 0;
+  let pendingRowInsert = null;
+  let rowInsertFrame = 0;
+  let rowInsertCleanup = 0;
+  const HIGHLIGHT_HOLD_MS = 5000;
+  const HIGHLIGHT_FADE_MS = 600;
+  // Keep in sync with the .is-row-move transition in styles.css.
+  const ROW_INSERT_MS = 350;
   let renameId = null;
   let listTab = null;
   let scrollEaseFrame = 0;
@@ -135,7 +146,7 @@
       searchInput.placeholder = view.searchLabel;
       searchInput.setAttribute("aria-label", view.searchLabel);
     }
-    if (emptySearchMessage) emptySearchMessage.textContent = `No ${view.label} match your search.`;
+    if (emptySearchMessage) emptySearchMessage.textContent = listEmptyMessage();
     table?.querySelector(".location-select-all")?.setAttribute("aria-label", `Select all ${view.label}`);
     if (newCampaignBtn) newCampaignBtn.hidden = isDirectView();
     const tabButton = tabButtons.find((button) => button.dataset.campaignTab === tab);
@@ -241,6 +252,65 @@
     return String(searchInput?.value || "").trim().toLowerCase();
   }
 
+  const statusFilterApi = window.WefranchFilterCombobox?.enhance(statusFilterSelect, {
+    singleSelect: true,
+    clearable: false,
+    searchable: false
+  });
+  const statusFilterControl = document.querySelector("#campaignStatusFilter .filter-combobox-control");
+  const statusFilterSelection = document.createElement("span");
+
+  if (statusFilterControl) {
+    const icon = document.createElement("img");
+    icon.className = "campaigns-status-filter__icon";
+    icon.src = "../../assets/icons/filter-single.svg";
+    icon.alt = "";
+    icon.setAttribute("aria-hidden", "true");
+
+    const face = document.createElement("span");
+    face.className = "campaigns-status-filter__face";
+    face.setAttribute("aria-hidden", "true");
+    statusFilterSelection.className = "campaigns-status-filter__selection";
+    face.append(statusFilterSelection);
+    Array.from(statusFilterSelect.options).forEach((option) => {
+      const label = option.value ? option.textContent.trim() : "";
+      if (!label) return;
+      const sizer = document.createElement("span");
+      sizer.className = "campaigns-status-filter__sizer";
+      sizer.textContent = label;
+      face.append(sizer);
+    });
+    statusFilterControl.prepend(icon, face);
+  }
+
+  function syncStatusFilterFace() {
+    const selected = statusFilterSelect?.selectedOptions?.[0];
+    const label = selected?.value ? selected.textContent.trim() : "All";
+    statusFilterSelection.textContent = label;
+  }
+
+  syncStatusFilterFace();
+
+  function resetStatusFilter() {
+    if (!statusFilterSelect || statusFilter === "all") return;
+    statusFilter = "all";
+    statusFilterApi?.setValue("all");
+  }
+
+  function listEmptyMessage() {
+    const view = activeView();
+    if (queryText()) return `No ${view.label} match your search.`;
+    const noun = view.noun.other;
+    const phrases = {
+      draft: `No draft ${noun}.`,
+      scheduled: `No scheduled ${noun}.`,
+      sending: `No ${noun} sending.`,
+      paused: `No paused ${noun}.`,
+      completed: `No completed ${noun}.`
+    };
+    return phrases[statusFilter] || `No ${view.label} match your search.`;
+  }
+
   function syncSearchChrome() {
     const hasQuery = Boolean(queryText());
     searchForm?.classList.toggle("is-active-search", hasQuery);
@@ -253,6 +323,10 @@
     if (key === "recipients") return campaign.recipientCount;
     if (key === "startAt") return campaign.startAt ? Date.parse(campaign.startAt) : null;
     if (key === "endAt") return campaign.endAt ? Date.parse(campaign.endAt) : null;
+    if (key === "createdAt") {
+      const created = Date.parse(campaign.createdAt);
+      return Number.isFinite(created) ? created : null;
+    }
     if (key === "openRate") return rate(campaign.opens, campaign.sentCount);
     if (key === "clickRate") return rate(campaign.clicks, campaign.sentCount);
     if (key === "status") return campaign.status;
@@ -277,14 +351,76 @@
 
   function visibleCampaigns(campaigns) {
     const query = queryText();
-    const filtered = query
-      ? campaigns.filter((campaign) => campaign.name.toLowerCase().includes(query))
-      : campaigns.slice();
+    const status = statusFilter === "all" ? "" : statusFilter;
+    const filtered = campaigns.filter((campaign) => {
+      if (status && campaign.status !== status) return false;
+      if (query && !campaign.name.toLowerCase().includes(query)) return false;
+      return true;
+    });
     const sorted = filtered.sort(compareCampaigns);
     if (!pinnedId) return sorted;
     const pinned = sorted.find((campaign) => campaign.id === pinnedId);
     if (!pinned) return sorted;
     return [pinned, ...sorted.filter((campaign) => campaign.id !== pinnedId)];
+  }
+
+  function cssEscape(value) {
+    return window.CSS?.escape ? CSS.escape(value) : String(value).replace(/"/g, "\\'");
+  }
+
+  function highlightedRow(id) {
+    if (!id || !tableBody) return null;
+    return tableBody.querySelector(`tr[data-campaign-id="${cssEscape(id)}"]`);
+  }
+
+  function clearHighlightTimers() {
+    window.clearTimeout(highlightHoldTimer);
+    window.clearTimeout(highlightFadeTimer);
+    highlightHoldTimer = 0;
+    highlightFadeTimer = 0;
+  }
+
+  // A new or duplicated row stays at the top, highlighted, for a few seconds.
+  // The tint then fades and the pin lets go so date-added order takes over.
+  function pinCampaign(id) {
+    pinnedId = id || null;
+    unreadId = pinnedId;
+    clearHighlightTimers();
+    if (!unreadId) return;
+    highlightHoldTimer = window.setTimeout(() => {
+      highlightHoldTimer = 0;
+      releasePinnedHighlight();
+    }, HIGHLIGHT_HOLD_MS);
+  }
+
+  function releasePinnedHighlight() {
+    const id = unreadId;
+    unreadId = null;
+    if (!id) return;
+    const row = highlightedRow(id);
+    const fadeMs = row && !prefersReducedMotion() ? HIGHLIGHT_FADE_MS : 0;
+    if (row) {
+      row.classList.add("is-highlight-release");
+      row.classList.remove("is-new");
+    }
+    highlightFadeTimer = window.setTimeout(() => {
+      highlightFadeTimer = 0;
+      row?.classList.remove("is-highlight-release");
+      if (pinnedId !== id) return;
+      pinnedId = null;
+      settleUnpinnedRow();
+    }, fadeMs);
+  }
+
+  function settleUnpinnedRow() {
+    if (!LIST_VIEWS[activeTab()] || !tableBody) return;
+    const before = Array.from(tableBody.querySelectorAll("tr[data-campaign-id]"), (row) => row.dataset.campaignId);
+    const campaigns = (store()?.list?.() || [])
+      .map(presentCampaign)
+      .filter((campaign) => campaign.source === activeView().source);
+    const next = visibleCampaigns(campaigns).map((campaign) => campaign.id);
+    const sameOrder = before.length === next.length && before.every((id, index) => id === next[index]);
+    if (!sameOrder) renderOverview();
   }
 
   function monthKey(date) {
@@ -556,8 +692,7 @@
     }
     if (action === "duplicate") {
       const copy = store()?.duplicate?.(campaign.id);
-      pinnedId = copy?.id || null;
-      unreadId = pinnedId;
+      pinCampaign(copy?.id);
       toast(`${copy?.name || "Campaign"} saved as a draft.`);
       renderOverview();
       return;
@@ -619,7 +754,8 @@
     const row = document.createElement("tr");
     row.className = [
       campaign.id === unreadId ? "is-new" : "",
-      selectedIds.has(campaign.id) ? "is-checked" : ""
+      selectedIds.has(campaign.id) ? "is-checked" : "",
+      campaign.status === "draft" ? "is-draft" : ""
     ].filter(Boolean).join(" ");
     row.dataset.campaignId = campaign.id;
     row.dataset.delivery = deliverySignature(campaign);
@@ -731,8 +867,195 @@
     });
   }
 
+  function snapshotRowPositions() {
+    const rows = visibleRows();
+    return {
+      ids: rows.map((row) => row.dataset.campaignId),
+      tops: new Map(rows.map((row) => [row.dataset.campaignId, row.getBoundingClientRect().top])),
+      nodes: new Map(rows.map((row) => [row.dataset.campaignId, row.cloneNode(true)]))
+    };
+  }
+
+  function clearInsertedRowMotion() {
+    window.clearTimeout(rowInsertCleanup);
+    rowInsertCleanup = 0;
+    table?.classList.remove("is-inserting");
+    tableBody?.querySelectorAll("tr.is-row-exit").forEach((row) => row.remove());
+    tableBody?.querySelectorAll("tr.is-row-move, tr.is-row-enter").forEach((row) => {
+      row.classList.remove("is-row-move", "is-row-enter");
+      row.querySelectorAll(":scope > td").forEach((cell) => {
+        cell.style.transition = "";
+        cell.style.transform = "";
+        cell.style.opacity = "";
+      });
+    });
+  }
+
+  function syncListChrome(hasCampaigns, hasRows) {
+    if (emptyAll) emptyAll.hidden = hasCampaigns || isDirectView();
+    if (emptyDirect) emptyDirect.hidden = hasCampaigns || !isDirectView();
+    if (overviewPanel) overviewPanel.classList.toggle("is-empty", !hasCampaigns);
+    if (tableWrap) tableWrap.hidden = !hasCampaigns;
+    if (emptySearch) emptySearch.hidden = !hasCampaigns || hasRows;
+  }
+
+  function restoreListChrome() {
+    const source = activeView().source;
+    const campaigns = (store()?.list?.() || [])
+      .map(presentCampaign)
+      .filter((campaign) => campaign.source === source);
+    const rows = visibleCampaigns(campaigns);
+    syncListChrome(campaigns.length > 0, rows.length > 0);
+  }
+
+  function primeRowMotion(row, shift) {
+    row.classList.add("is-row-move");
+    row.querySelectorAll(":scope > td").forEach((cell) => {
+      cell.style.transition = "none";
+      cell.style.transform = `translateY(${shift}px)`;
+    });
+  }
+
+  function releaseRowMotion(row) {
+    row.querySelectorAll(":scope > td").forEach((cell) => {
+      cell.style.transition = "";
+      cell.style.transform = "";
+      cell.style.opacity = "";
+    });
+  }
+
+  // Slide a row in when it is the only new one and it lands at the top.
+  // Drafts and finished campaigns share this path. Status, search, and sort
+  // changes are left alone.
+  function animateInsertedRow(before) {
+    if (!before || prefersReducedMotion() || !table || !tableBody) return;
+    const rows = visibleRows();
+    const afterIds = rows.map((row) => row.dataset.campaignId).filter(Boolean);
+    const beforeIds = before.ids.filter(Boolean);
+    if (!afterIds.length) return;
+
+    const beforeSet = new Set(beforeIds);
+    const afterSet = new Set(afterIds);
+    const enterId = afterIds[0];
+    if (!enterId || beforeSet.has(enterId)) return;
+
+    const added = afterIds.filter((id) => !beforeSet.has(id));
+    const removed = beforeIds.some((id) => !afterSet.has(id));
+    const intoEmptyList = beforeIds.length === 0 && afterIds.length === 1;
+    const insertedAtTop = added.length === 1 && added[0] === enterId && !removed && beforeIds.length > 0;
+    if (!insertedAtTop && !intoEmptyList) return;
+    if (insertedAtTop && beforeIds.some((id, index) => id !== afterIds[index + 1])) return;
+
+    const enterRow = rows[0];
+    const follower = rows[1];
+    const previousFollowerTop = follower ? before.tops.get(follower.dataset.campaignId) : null;
+    const followerShift = previousFollowerTop == null
+      ? Math.round(-enterRow.getBoundingClientRect().height)
+      : Math.round(previousFollowerTop - follower.getBoundingClientRect().top);
+    if (followerShift >= 0) return;
+
+    const moves = [];
+    if (insertedAtTop) {
+      rows.slice(1).forEach((row) => {
+        const previousTop = before.tops.get(row.dataset.campaignId);
+        if (previousTop == null) return;
+        const delta = Math.round(previousTop - row.getBoundingClientRect().top);
+        if (!delta) return;
+        moves.push({ row, delta });
+      });
+    }
+
+    table.classList.add("is-inserting");
+    moves.forEach(({ row, delta }) => primeRowMotion(row, delta));
+    enterRow.getBoundingClientRect();
+    enterRow.classList.add("is-row-enter");
+    moves.forEach(({ row }) => releaseRowMotion(row));
+
+    window.clearTimeout(rowInsertCleanup);
+    rowInsertCleanup = window.setTimeout(finishRowMotion, ROW_INSERT_MS + 70);
+  }
+
+  // Close a deleted row upward — the reverse of the insert reveal — and let
+  // the rows under it slide up by the space it leaves.
+  function animateRemovedRows(before) {
+    if (!before || prefersReducedMotion() || !table || !tableBody || !before.nodes) return false;
+    const afterRows = visibleRows();
+    const afterIds = afterRows.map((row) => row.dataset.campaignId).filter(Boolean);
+    const beforeIds = before.ids.filter(Boolean);
+    const afterSet = new Set(afterIds);
+    const beforeSet = new Set(beforeIds);
+    const removedIds = beforeIds.filter((id) => !afterSet.has(id) && !store()?.get?.(id));
+    if (!removedIds.length) return false;
+    if (beforeIds.some((id) => !afterSet.has(id) && store()?.get?.(id))) return false;
+    if (afterIds.some((id) => !beforeSet.has(id))) return false;
+    const survivors = beforeIds.filter((id) => afterSet.has(id));
+    if (survivors.some((id, index) => id !== afterIds[index])) return false;
+    if (removedIds.some((id) => !before.nodes.get(id))) return false;
+
+    const removedSet = new Set(removedIds);
+    const existing = new Map(afterRows.map((row) => [row.dataset.campaignId, row]));
+    const ordered = beforeIds.map((id) => {
+      if (!removedSet.has(id)) return { id, row: existing.get(id), exiting: false };
+      const row = before.nodes.get(id);
+      row.setAttribute("aria-hidden", "true");
+      row.querySelectorAll("button, a, input").forEach((control) => {
+        if ("disabled" in control) control.disabled = true;
+        control.tabIndex = -1;
+      });
+      return { id, row, exiting: true };
+    });
+
+    syncListChrome(true, true);
+    ordered.forEach(({ row }) => tableBody.append(row));
+
+    let removedAbove = 0;
+    const shifts = [];
+    ordered.forEach(({ row, exiting }) => {
+      const shift = -Math.round(removedAbove);
+      if (shift) shifts.push({ row, shift });
+      if (exiting) removedAbove += row.getBoundingClientRect().height;
+    });
+
+    table.classList.add("is-inserting");
+    shifts.forEach(({ row }) => {
+      row.classList.add("is-row-move");
+      row.querySelectorAll(":scope > td").forEach((cell) => {
+        cell.style.transition = "none";
+        cell.style.transform = "translateY(0)";
+      });
+    });
+    tableBody.getBoundingClientRect();
+    ordered.forEach(({ row, exiting }) => {
+      if (exiting) row.classList.add("is-row-exit");
+    });
+    shifts.forEach(({ row, shift }) => {
+      row.querySelectorAll(":scope > td").forEach((cell) => {
+        cell.style.transition = "";
+        cell.style.transform = `translateY(${shift}px)`;
+      });
+    });
+
+    window.clearTimeout(rowInsertCleanup);
+    rowInsertCleanup = window.setTimeout(finishRowMotion, ROW_INSERT_MS + 70);
+    return true;
+  }
+
+  function finishRowMotion() {
+    rowInsertCleanup = 0;
+    clearInsertedRowMotion();
+    restoreListChrome();
+  }
+
   function renderOverview() {
     closeRowMenu();
+    // A save notifies the store and then renders again after the new row is
+    // pinned. Keep the first measurement — the list on screen — and play the
+    // insert once, before the browser paints.
+    cancelAnimationFrame(rowInsertFrame);
+    if (!pendingRowInsert) {
+      clearInsertedRowMotion();
+      pendingRowInsert = snapshotRowPositions();
+    }
     const allCampaigns = (store()?.list?.() || []).map(presentCampaign);
     const source = activeView().source;
     const campaigns = allCampaigns.filter((campaign) => campaign.source === source);
@@ -743,11 +1066,8 @@
     const hasCampaigns = campaigns.length > 0;
     const hasRows = rows.length > 0;
 
-    if (emptyAll) emptyAll.hidden = hasCampaigns || isDirectView();
-    if (emptyDirect) emptyDirect.hidden = hasCampaigns || !isDirectView();
-    if (overviewPanel) overviewPanel.classList.toggle("is-empty", !hasCampaigns);
-    if (tableWrap) tableWrap.hidden = !hasCampaigns;
-    if (emptySearch) emptySearch.hidden = !hasCampaigns || hasRows;
+    if (emptySearchMessage) emptySearchMessage.textContent = listEmptyMessage();
+    syncListChrome(hasCampaigns, hasRows);
     if (tableBody) {
       tableBody.replaceChildren();
       if (hasRows) rows.forEach((campaign, index) => tableBody.append(renderRow(campaign, index + 1)));
@@ -756,6 +1076,12 @@
     syncSortHeaders();
     syncStickyOffsets();
     syncTableScrollChrome();
+    rowInsertFrame = requestAnimationFrame(() => {
+      rowInsertFrame = 0;
+      const before = pendingRowInsert;
+      pendingRowInsert = null;
+      if (!animateRemovedRows(before)) animateInsertedRow(before);
+    });
   }
 
   function syncStickyOffsets() {
@@ -794,9 +1120,9 @@
           ? (store()?.update?.(existingId, draft) || store()?.create?.(draft))
           : store()?.create?.(draft);
         if (options?.notify === false) return record;
-        pinnedId = record?.id || null;
-        unreadId = pinnedId;
+        pinCampaign(record?.id);
         if (searchInput) searchInput.value = "";
+        resetStatusFilter();
         const name = record?.name || draft?.name || "Campaign";
         window.WefranchToast?.show({
           message: `${name} saved as a draft.`
@@ -807,9 +1133,9 @@
       },
       onComplete(draft) {
         const record = store()?.create?.(draft);
-        pinnedId = record?.id || null;
-        unreadId = pinnedId;
+        pinCampaign(record?.id);
         if (searchInput) searchInput.value = "";
+        resetStatusFilter();
         const scheduled = (record?.status || draft?.status) === "scheduled";
         const name = record?.name || draft?.name || "Campaign";
         window.WefranchToast?.show({
@@ -850,6 +1176,13 @@
   });
   searchInput?.addEventListener("input", () => {
     pinnedId = null;
+    renderOverview();
+  });
+  statusFilterSelect?.addEventListener("change", () => {
+    const next = window.WefranchFilterCombobox?.getValue(statusFilterSelect) || "all";
+    if (next !== statusFilter) pinnedId = null;
+    statusFilter = next;
+    syncStatusFilterFace();
     renderOverview();
   });
   searchClear?.addEventListener("click", (event) => {
@@ -967,10 +1300,7 @@
     const params = new URLSearchParams(window.location.search);
     const id = params.get("draft");
     if (!id) return;
-    if (store()?.get?.(id)) {
-      pinnedId = id;
-      unreadId = id;
-    }
+    if (store()?.get?.(id)) pinCampaign(id);
     params.delete("draft");
     const query = params.toString();
     const next = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;

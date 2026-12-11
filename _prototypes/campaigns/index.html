@@ -106,6 +106,18 @@
               >
               <button class="scope-search-clear" id="campaignSearchClear" type="button" aria-label="Clear search" hidden></button>
             </form>
+            <div class="filter-select-field campaigns-status-filter" id="campaignStatusFilter">
+              <select class="filter-field-select" id="campaignStatusFilterSelect" aria-label="Filter by status">
+                <option value="">Status</option>
+                <option value="all" selected>All</option>
+                <option value="draft">Drafts</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="sending">Sending</option>
+                <option value="paused">Paused</option>
+                <option value="completed">Completed</option>
+              </select>
+              <img src="../../assets/icons/chevron.svg" alt="" aria-hidden="true">
+            </div>
             <div class="toolbar-selection" id="campaignSelectionActions" hidden>
               <span class="toolbar-divider" aria-hidden="true"></span>
               <button class="ui-control ui-button ui-button-ghost filter-toggle-btn toolbar-btn" id="deleteSelectedCampaignsBtn" type="button" data-toolbar-selection-action="delete">
@@ -116,7 +128,10 @@
           </div>
 
           <div class="toolbar-group toolbar-actions">
-            <button class="ui-control ui-button ui-button-primary campaigns-new" id="newCampaignBtn" type="button">New campaign</button>
+            <button class="ui-control ui-button ui-button-primary campaigns-new" id="newCampaignBtn" type="button">
+              <img class="toolbar-asset-icon campaigns-new-icon" src="../../assets/icons/mail-new.svg" alt="" aria-hidden="true">
+              New campaign
+            </button>
           </div>
         </div>
 
@@ -151,7 +166,7 @@
                 <th class="sortable-header campaigns-metric-col" data-sort-key="clickRate" aria-sort="none" tabindex="0">
                   <span class="th-content">Click rate <img class="th-chevron" src="../../assets/icons/chevron.svg" alt="" aria-hidden="true"></span>
                 </th>
-                <th class="sortable-header" data-sort-key="status" aria-sort="descending" tabindex="0" style="width: 17%">
+                <th class="sortable-header" data-sort-key="status" aria-sort="none" tabindex="0" style="width: 17%">
                   <span class="th-content">Status <img class="th-chevron" src="../../assets/icons/chevron.svg" alt="" aria-hidden="true"></span>
                 </th>
                 <th style="width: 61px"><span class="sr-only">Actions</span></th>
